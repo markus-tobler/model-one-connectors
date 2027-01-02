@@ -84,7 +84,7 @@ The [Microsoft-Decision-1.1 MCP server](mcp/microsoft-decision/README.md) offers
 claude mcp add microsoft-decision -- uvx --from "git+https://github.com/markus-tobler/model-one-connectors#subdirectory=mcp/microsoft-decision" microsoft-decision-mcp
 ```
 
-It reads `MS_FOUNDRY_DECISION_1_ENDPOINT`, `MS_FOUNDRY_DECISION_1_DEPLOYMENT`, and `MS_FOUNDRY_DECISION_1_API_KEY` from the environment, then from `.env` in the working directory, then from `~/.env`, then from the OS credential store, which is the recommended place for the API key.
+It reads `MS_FOUNDRY_DECISION_1_ENDPOINT`, `MS_FOUNDRY_DECISION_1_DEPLOYMENT`, and `MS_FOUNDRY_DECISION_1_API_KEY` (or `MS_FOUNDRY_DECISION_1_TENANT_ID` to sign in with the Azure CLI instead of a key) from the environment, then from `.env` in the working directory, then from `~/.env`, then from the OS credential store, which is the recommended place for the API key.
 
 See the [development guide](docs/development.md) to build, test, import, and maintain the connectors.
 

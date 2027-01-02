@@ -10,6 +10,7 @@ from microsoft_decision_mcp.settings import (
     DEPLOYMENT,
     ENDPOINT,
     KEYRING_SERVICE,
+    TENANT_ID,
     SettingsError,
     read_keyring,
     resolve,
@@ -130,3 +131,29 @@ def test_endpoint_keeps_only_scheme_host_and_port(tmp_path, endpoint, url):
 def test_endpoint_must_be_https(tmp_path, endpoint):
     with pytest.raises(SettingsError, match="HTTPS"):
         resolve({ENDPOINT: endpoint, DEPLOYMENT: "d", API_KEY: "k"}, tmp_path, tmp_path, no_secrets)
+
+
+def test_tenant_id_replaces_the_key_and_leaves_the_secret_store_alone(tmp_path):
+    def secret_store(name):
+        raise AssertionError(f"{name} was looked up in the secret store")
+
+    settings = resolve(
+        {ENDPOINT: ENDPOINT_URL, DEPLOYMENT: "d", TENANT_ID: " my-tenant ", API_KEY: "env-key"},
+        tmp_path,
+        tmp_path,
+        secret_store,
+    )
+
+    assert settings.tenant_id == "my-tenant"
+    assert settings.api_key is None
+
+
+def test_missing_key_names_the_tenant_id_as_the_alternative(tmp_path):
+    with pytest.raises(SettingsError, match=TENANT_ID):
+        resolve({ENDPOINT: ENDPOINT_URL, DEPLOYMENT: "d"}, tmp_path, tmp_path, no_secrets)
+
+
+def test_key_is_not_part_of_the_representation(tmp_path):
+    settings = resolve({ENDPOINT: ENDPOINT_URL, DEPLOYMENT: "d", API_KEY: "env-key"}, tmp_path, tmp_path, no_secrets)
+
+    assert "env-key" not in repr(settings)
