@@ -5,7 +5,8 @@ A local [MCP](https://modelcontextprotocol.io/) server that gives agents such as
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which provides `uvx`. uv installs the required Python version itself.
-- A [Microsoft-Decision-1.1 deployment](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision#deploy-microsoft-decision-11), with its endpoint, deployment name, and API key.
+- A [Microsoft-Decision-1.1 deployment](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision#deploy-microsoft-decision-11), with its endpoint and deployment name.
+- Access to the deployment: either the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) and a role with data access to the Foundry resource, such as **Foundry User**, or an API key.
 
 ## Configuration
 
@@ -13,7 +14,8 @@ A local [MCP](https://modelcontextprotocol.io/) server that gives agents such as
 | --- | --- |
 | `MS_FOUNDRY_DECISION_1_ENDPOINT` | Endpoint of the Foundry resource, for example `https://my-resource.services.ai.azure.com`. Only the scheme, host, and port are used, so a full target URI also works. |
 | `MS_FOUNDRY_DECISION_1_DEPLOYMENT` | Deployment name, for example `Decision-1.1`. |
-| `MS_FOUNDRY_DECISION_1_API_KEY` | API key of the Foundry resource. |
+| `MS_FOUNDRY_DECISION_1_TENANT_ID` | Microsoft Entra tenant ID of the Foundry resource. If it is set, the server signs in with the Azure CLI login of this tenant and ignores any API key. |
+| `MS_FOUNDRY_DECISION_1_API_KEY` | API key of the Foundry resource. Needed only without a tenant ID. |
 
 The server looks up each variable in this order and uses the first non-empty value:
 
@@ -22,7 +24,17 @@ The server looks up each variable in this order and uses the first non-empty val
 3. `.env` in your user profile (`~/.env`).
 4. The OS credential store: Windows Credential Manager, macOS Keychain, or the Secret Service on Linux. The server reads it through [keyring](https://pypi.org/project/keyring/), with the service name `microsoft-decision-mcp` and the variable name as the user name.
 
-If a value is still missing, the server writes an error to stderr that names the missing variables and exits.
+The tenant ID is not read from the credential store. If a value is still missing, the server writes an error to stderr that names the missing variables and exits.
+
+### Sign in with Microsoft Entra
+
+Set `MS_FOUNDRY_DECISION_1_TENANT_ID` and sign in once:
+
+```bash
+az login --tenant <tenant ID>
+```
+
+The server asks the Azure CLI for a token and needs no stored secret. This also works when key access is turned off for the Foundry resource. It uses the default Azure CLI profile, or the one in `AZURE_CONFIG_DIR` if the MCP client sets that variable. When the login has expired, the tool returns an error with the command to sign in again. The server does not need a restart after that.
 
 ### Store the API key securely
 

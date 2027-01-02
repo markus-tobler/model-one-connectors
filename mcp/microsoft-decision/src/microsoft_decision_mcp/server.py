@@ -8,6 +8,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
+from microsoft_decision_mcp.auth import AuthError, AuthHeaders, auth_headers
 from microsoft_decision_mcp.images import Image, ImageError, ImageName, build_assets, reference_images
 from microsoft_decision_mcp.settings import Settings, SettingsError, read_keyring, resolve
 
@@ -58,8 +59,11 @@ class ScoreQuestion(_Question):
 Question = Annotated[Union[NoulQuestion, ChoiceQuestion, ScoreQuestion], Field(discriminator="type")]
 
 
-def create_server(settings: Settings, transport: httpx2.AsyncBaseTransport | None = None) -> MCPServer:
+def create_server(
+    settings: Settings, transport: httpx2.AsyncBaseTransport | None = None, auth: AuthHeaders | None = None
+) -> MCPServer:
     server = MCPServer("microsoft-decision")
+    authenticate = auth or auth_headers(settings)
 
     @server.tool()
     async def evaluate(
@@ -99,7 +103,10 @@ def create_server(settings: Settings, transport: httpx2.AsyncBaseTransport | Non
                 payload["state"] = reference_images(state, question_payload, list(images))
             except ImageError as ex:
                 raise ToolError(str(ex)) from ex
-        headers = {"api-key": settings.api_key, "Accept": "application/json"}
+        try:
+            headers = {**await authenticate(), "Accept": "application/json"}
+        except AuthError as ex:
+            raise ToolError(str(ex)) from ex
         try:
             async with httpx2.AsyncClient(transport=transport, timeout=60) as client:
                 response = await client.post(settings.url, json=payload, headers=headers)
